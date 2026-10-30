@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { AlertCircleIcon, BookOpenIcon, CheckCircle2Icon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
+import { AlertCircleIcon, BookOpenIcon, CheckCircle2Icon, Gamepad2Icon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 
 import { MotivationMarquee } from '@/components/motivation-marquee';
@@ -25,6 +25,7 @@ const NAV = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboardIcon },
     { title: 'Learning Modules', href: '/modules', icon: BookOpenIcon, match: ['/modules', '/learn'] },
     { title: 'Quiz & Practice', href: '/quiz', icon: SparklesIcon, match: ['/quiz'] },
+    { title: 'Matching Game', href: '/matching', icon: Gamepad2Icon, match: ['/matching'] },
     { title: 'Vocabulary', href: '/vocabulary', icon: LibraryIcon },
     { title: 'Settings', href: '/settings', icon: SettingsIcon },
 ];

@@ -12,6 +12,7 @@ import {
 import { useState } from 'react';
 
 import { Flashcard } from '@/components/quiz/flashcard';
+import { MatchingGame } from '@/components/quiz/matching-game';
 import { MultipleChoiceQuiz } from '@/components/quiz/multiple-choice-quiz';
 import { QuizSummary } from '@/components/quiz/quiz-summary';
 import { Button } from '@/components/ui/button';
@@ -21,9 +22,22 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import AppLayout from '@/layouts/app-layout';
 import { quizSound } from '@/lib/quiz-sound';
 import { cn } from '@/lib/utils';
-import type { AssessmentRating, QuestionType, QuizPageProps, QuizQuestion, UserAnswerRecord } from '@/types/quiz';
+import type {
+    AssessmentRating,
+    QuestionType,
+    QuizPageProps,
+    QuizPracticeMode,
+    QuizQuestion,
+    UserAnswerRecord,
+} from '@/types/quiz';
 
-export default function Quiz({ title, section, questions, currentStreak }: QuizPageProps) {
+export default function Quiz({
+    title,
+    section,
+    questions,
+    matchingPairs = [],
+    currentStreak,
+}: QuizPageProps) {
     const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(questions);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
@@ -31,7 +45,7 @@ export default function Quiz({ title, section, questions, currentStreak }: QuizP
     const [userAnswers, setUserAnswers] = useState<Record<number, UserAnswerRecord>>({});
     const [isCompleted, setIsCompleted] = useState(false);
     const [currentAnswered, setCurrentAnswered] = useState(false);
-    const [modeOverride, setModeOverride] = useState<'mixed' | QuestionType>('mixed');
+    const [modeOverride, setModeOverride] = useState<QuizPracticeMode>('mixed');
     const [soundOn, setSoundOn] = useState(() => quizSound.isEnabled());
 
     // Handle case where questions list is empty
@@ -63,7 +77,9 @@ export default function Quiz({ title, section, questions, currentStreak }: QuizP
 
     // Determine current effective question type
     const effectiveType: QuestionType =
-        modeOverride === 'mixed' ? currentQuestion.question_type : modeOverride;
+        modeOverride === 'mixed' || modeOverride === 'matching'
+            ? currentQuestion.question_type
+            : modeOverride;
 
     const handleAnswerSubmitted = (isCorrect: boolean, selectedText: string, rating?: AssessmentRating) => {
         const points = isCorrect ? (rating === 'easy' ? 15 : 10) : 0;
@@ -261,12 +277,48 @@ export default function Quiz({ title, section, questions, currentStreak }: QuizP
                                 >
                                     Flashcards
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        quizSound.playClick();
+                                        setModeOverride('matching');
+                                    }}
+                                    className={cn(
+                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        modeOverride === 'matching'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                    )}
+                                >
+                                    Matching Game
+                                </button>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {isCompleted ? (
+                {modeOverride === 'matching' ? (
+                    <MatchingGame
+                        pairs={matchingPairs}
+                        onComplete={(payload) => {
+                            if (payload.results.length === 0) {
+                                return;
+                            }
+                            router.post(
+                                '/quiz/finish',
+                                {
+                                    results: payload.results,
+                                    score: payload.score,
+                                },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                },
+                            );
+                        }}
+                        onReturnToLearn={() => router.visit(section ? `/learn/${section.id}` : '/modules')}
+                    />
+                ) : isCompleted ? (
                     <QuizSummary
                         totalQuestions={totalQuestions}
                         score={score}

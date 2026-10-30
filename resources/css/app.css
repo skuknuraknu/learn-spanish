@@ -186,3 +186,15 @@
     transform: rotateY(180deg);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .animate-shake,
+    .animate-pop,
+    .animate-card-enter,
+    .animate-slide-next,
+    .animate-score-bump,
+    .animate-pulse-subtle {
+        animation: none;
+    }
+}
+
+
