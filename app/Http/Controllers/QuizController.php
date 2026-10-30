@@ -66,6 +66,7 @@ class QuizController extends Controller
             // Format breakdown hint
             $hintParts = $sentence->words->map(function ($w) {
                 $note = $w->grammar_notes ? ' ('.$w->grammar_notes.')' : '';
+
                 return "{$w->word}: {$w->literal_translation}{$note}";
             })->take(4)->implode(' • ');
 
@@ -96,10 +97,28 @@ class QuizController extends Controller
 
         $streak = $this->calculateStreak($progress);
 
+        $allWords = $sentences->flatMap(fn (Sentence $s) => $s->words);
+        $matchingPairs = app(MatchingGameController::class)->buildUniqueWordPairs($allWords);
+
+        if (count($matchingPairs) === 0) {
+            foreach ($sentences as $sentence) {
+                $matchingPairs[] = [
+                    'id' => $sentence->id,
+                    'sentence_id' => $sentence->id,
+                    'spanish' => $sentence->spanish_text,
+                    'indonesian' => $sentence->translation,
+                    'part_of_speech' => $sentence->category ?? 'kalimat',
+                    'grammar_notes' => null,
+                    'example_sentence' => $sentence->spanish_text,
+                ];
+            }
+        }
+
         return Inertia::render('quiz', [
             'title' => $title,
             'section' => $sectionContext,
             'questions' => $questions,
+            'matchingPairs' => $matchingPairs,
             'currentStreak' => $streak,
         ]);
     }
