@@ -1,7 +1,8 @@
 import type { MatchingWordPair } from './matching-game';
+import type { TypingQuestionItem } from './typing-practice';
 
 export type QuestionType = 'multiple-choice' | 'flashcard';
-export type QuizPracticeMode = 'mixed' | QuestionType | 'matching';
+export type QuizPracticeMode = 'mixed' | QuestionType | 'matching' | 'typing';
 export type AssessmentRating = 'hard' | 'good' | 'easy';
 
 export interface FlashcardItem {
@@ -56,5 +57,6 @@ export interface QuizPageProps {
     section?: QuizSectionContext | null;
     questions: QuizQuestion[];
     matchingPairs?: MatchingWordPair[];
+    typingQuestions?: TypingQuestionItem[];
     currentStreak: number;
 }

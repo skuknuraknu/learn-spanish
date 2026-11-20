@@ -114,11 +114,14 @@ class QuizController extends Controller
             }
         }
 
+        $typingQuestions = app(TypingPracticeController::class)->buildTypingQuestions($sentences);
+
         return Inertia::render('quiz', [
             'title' => $title,
             'section' => $sectionContext,
             'questions' => $questions,
             'matchingPairs' => $matchingPairs,
+            'typingQuestions' => $typingQuestions,
             'currentStreak' => $streak,
         ]);
     }

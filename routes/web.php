@@ -6,6 +6,7 @@ use App\Http\Controllers\MatchingGameController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TypingPracticeController;
 use App\Http\Controllers\VocabularyController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,10 @@ Route::post('/quiz/finish', [QuizController::class, 'finish'])->name('quiz.finis
 Route::get('/matching', [MatchingGameController::class, 'show'])->name('matching');
 Route::get('/matching/{learningSection}', [MatchingGameController::class, 'show'])->name('matching.section');
 Route::post('/matching/finish', [MatchingGameController::class, 'finish'])->name('matching.finish');
+
+Route::get('/typing', [TypingPracticeController::class, 'show'])->name('typing');
+Route::get('/typing/{learningSection}', [TypingPracticeController::class, 'show'])->name('typing.section');
+Route::post('/typing/finish', [TypingPracticeController::class, 'finish'])->name('typing.finish');
 
 Route::get('/vocabulary', [VocabularyController::class, 'index'])->name('vocabulary');
 Route::post('/vocabulary/{wordBreakdown}/mastery', [VocabularyController::class, 'toggleMastery'])->name('vocabulary.mastery');

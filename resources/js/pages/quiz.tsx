@@ -15,6 +15,7 @@ import { Flashcard } from '@/components/quiz/flashcard';
 import { MatchingGame } from '@/components/quiz/matching-game';
 import { MultipleChoiceQuiz } from '@/components/quiz/multiple-choice-quiz';
 import { QuizSummary } from '@/components/quiz/quiz-summary';
+import { TypingPracticeSession } from '@/components/quiz/typing-quiz';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
@@ -36,6 +37,7 @@ export default function Quiz({
     section,
     questions,
     matchingPairs = [],
+    typingQuestions = [],
     currentStreak,
 }: QuizPageProps) {
     const [activeQuestions, setActiveQuestions] = useState<QuizQuestion[]>(questions);
@@ -77,7 +79,7 @@ export default function Quiz({
 
     // Determine current effective question type
     const effectiveType: QuestionType =
-        modeOverride === 'mixed' || modeOverride === 'matching'
+        modeOverride === 'mixed' || modeOverride === 'matching' || modeOverride === 'typing'
             ? currentQuestion.question_type
             : modeOverride;
 
@@ -292,12 +294,53 @@ export default function Quiz({
                                 >
                                     Matching Game
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        quizSound.playClick();
+                                        setModeOverride('typing');
+                                    }}
+                                    className={cn(
+                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        modeOverride === 'typing'
+                                            ? 'bg-background text-foreground shadow-xs'
+                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                    )}
+                                >
+                                    Typing
+                                </button>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {modeOverride === 'matching' ? (
+                {modeOverride === 'typing' ? (
+                    <TypingPracticeSession
+                        questions={typingQuestions}
+                        currentStreak={currentStreak}
+                        onComplete={(payload) => {
+                            if (payload.records.length === 0) {
+                                return;
+                            }
+                            router.post(
+                                '/quiz/finish',
+                                {
+                                    results: payload.records.map((rec) => ({
+                                        sentence_id: rec.sentenceId,
+                                        is_correct: rec.isCorrect,
+                                        rating: rec.isCorrect ? (rec.usedHint ? 'good' : 'easy') : 'hard',
+                                    })),
+                                    score: payload.score,
+                                },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                },
+                            );
+                        }}
+                        onReturnToLearn={() => router.visit(section ? `/learn/${section.id}` : '/modules')}
+                    />
+                ) : modeOverride === 'matching' ? (
                     <MatchingGame
                         pairs={matchingPairs}
                         onComplete={(payload) => {
