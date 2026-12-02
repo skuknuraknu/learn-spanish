@@ -4,6 +4,56 @@ export interface DashboardStats {
     streak: number;
     masteredWords: number;
     overallProgress: number;
+    totalXp: number;
+}
+
+export interface DailyGoalProgress {
+    wordsToday: number;
+    wordsGoal: number;
+    minutesGoal: number;
+    sessionsToday: number;
+    progressPercent: number;
+    isMet: boolean;
+}
+
+export interface SrsOverview {
+    dueCount: number;
+    totalTracked: number;
+    learningCount: number;
+    masteredCount: number;
+    bookmarkedCount?: number;
+}
+
+export interface LeaderboardEntry {
+    rank: number;
+    name: string;
+    xp: number;
+    streak: number;
+    badge: string;
+    isCurrentUser: boolean;
+}
+
+export interface StudySessionItem {
+    id: number;
+    mode:
+        | 'quiz'
+        | 'grammar'
+        | 'flashcard'
+        | 'mixed'
+        | 'matching'
+        | 'typing'
+        | 'dictation'
+        | 'sentence_builder'
+        | 'srs'
+        | 'conjugation'
+        | string;
+    score: number;
+    accuracy: number;
+    questionsCount: number;
+    correctCount: number;
+    timeSpentSeconds: number | null;
+    sectionTitle: string | null;
+    createdAt: string;
 }
 
 export interface CurrentSection {
@@ -30,6 +80,10 @@ export interface ModuleOverview {
 export interface DashboardPageProps {
     userName: string;
     stats: DashboardStats;
+    dailyGoal: DailyGoalProgress;
+    srs: SrsOverview;
+    leaderboard?: LeaderboardEntry[];
+    recentSessions: StudySessionItem[];
     current: CurrentSection | null;
     modules: ModuleOverview[];
 }
