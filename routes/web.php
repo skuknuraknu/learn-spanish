@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\ConjugationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LearningController;
 use App\Http\Controllers\MatchingGameController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\RoleplayController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StoryController;
 use App\Http\Controllers\TypingPracticeController;
 use App\Http\Controllers\VocabularyController;
 use Illuminate\Support\Facades\Route;
@@ -22,6 +25,15 @@ Route::post('/sentences/{sentence}/bookmark', [LearningController::class, 'toggl
 
 Route::get('/review', [ReviewController::class, 'show'])->name('review');
 Route::post('/review/finish', [ReviewController::class, 'finish'])->name('review.finish');
+
+Route::get('/conjugation', [ConjugationController::class, 'show'])->name('conjugation');
+Route::post('/conjugation/finish', [ConjugationController::class, 'finish'])->name('conjugation.finish');
+
+Route::get('/roleplay', [RoleplayController::class, 'show'])->name('roleplay');
+Route::post('/roleplay/finish', [RoleplayController::class, 'finish'])->name('roleplay.finish');
+
+Route::get('/stories', [StoryController::class, 'show'])->name('stories');
+Route::post('/stories/finish', [StoryController::class, 'finish'])->name('stories.finish');
 
 Route::get('/quiz', [QuizController::class, 'show'])->name('quiz');
 Route::get('/quiz/{learningSection}', [QuizController::class, 'show'])->name('quiz.section');

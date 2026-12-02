@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { AlertCircleIcon, BookOpenIcon, BrainCircuitIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon, TablePropertiesIcon } from 'lucide-react';
+import { AlertCircleIcon, BookOpenIcon, BookTextIcon, BrainCircuitIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, MessageSquareTextIcon, SettingsIcon, SparklesIcon, TablePropertiesIcon } from 'lucide-react';
 import { useEffect, type PropsWithChildren } from 'react';
 
 import { MotivationMarquee } from '@/components/motivation-marquee';
@@ -28,6 +28,9 @@ const NAV = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboardIcon },
     { title: 'Learning Modules', href: '/modules', icon: BookOpenIcon, match: ['/modules', '/learn'] },
     { title: 'Smart Review (SRS)', href: '/review', icon: BrainCircuitIcon, match: ['/review'], showSrsBadge: true },
+    { title: 'Verb Conjugation', href: '/conjugation', icon: TablePropertiesIcon, match: ['/conjugation'] },
+    { title: 'Roleplay Dialogues', href: '/roleplay', icon: MessageSquareTextIcon, match: ['/roleplay'] },
+    { title: 'Short Stories', href: '/stories', icon: BookTextIcon, match: ['/stories'] },
     { title: 'Quiz & Practice', href: '/quiz', icon: SparklesIcon, match: ['/quiz'] },
     { title: 'Matching Game', href: '/matching', icon: Gamepad2Icon, match: ['/matching'] },
     { title: 'Typing Practice', href: '/typing', icon: KeyboardIcon, match: ['/typing'] },
