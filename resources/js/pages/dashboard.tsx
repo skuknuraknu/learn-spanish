@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import {
     ContinueLearningCard,
     DailyGoalCard,
+    DailyLearningCard,
     LeaderboardCard,
     ModulesGrid,
     RecentSessionsCard,
@@ -19,6 +20,7 @@ export default function Dashboard({
     userName,
     stats,
     dailyGoal,
+    dailyLearning,
     srs,
     leaderboard = [],
     recentSessions,
@@ -36,6 +38,7 @@ export default function Dashboard({
             <AppLayout title="Dashboard" description="Your progress at a glance.">
                 <div ref={container} className="flex flex-col gap-6">
                     <WelcomeHeader userName={userName} stats={stats} />
+                    <DailyLearningCard {...dailyLearning} />
                     <DailyGoalCard dailyGoal={dailyGoal} />
                     <SmartReviewCard srs={srs} />
                     <WowFactorHighlightsCard srs={srs} />

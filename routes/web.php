@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ConjugationController;
+use App\Http\Controllers\DailyLearningController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LearningController;
 use App\Http\Controllers\MatchingGameController;
@@ -36,6 +37,7 @@ Route::post('/roleplay/finish', [RoleplayController::class, 'finish'])->name('ro
 
 Route::get('/stories', [StoryController::class, 'show'])->name('stories');
 Route::post('/stories/finish', [StoryController::class, 'finish'])->name('stories.finish');
+Route::inertia('/songs', 'songs')->name('songs');
 
 Route::get('/quiz', [QuizController::class, 'show'])->name('quiz');
 Route::get('/quiz/{learningSection}', [QuizController::class, 'show'])->name('quiz.section');

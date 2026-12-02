@@ -81,6 +81,7 @@ export interface DashboardPageProps {
     userName: string;
     stats: DashboardStats;
     dailyGoal: DailyGoalProgress;
+    dailyLearning: { href: string; completed: boolean };
     srs: SrsOverview;
     leaderboard?: LeaderboardEntry[];
     recentSessions: StudySessionItem[];
