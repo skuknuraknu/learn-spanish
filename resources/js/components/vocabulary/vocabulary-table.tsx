@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import {
+    BookmarkIcon,
     CheckCircle2Icon,
     ClockIcon,
     ExternalLinkIcon,
@@ -37,6 +38,17 @@ export function VocabularyTable({ items }: VocabularyTableProps) {
     const handleToggleMastery = (id: number) => {
         router.post(
             `/vocabulary/${id}/mastery`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
+    };
+
+    const handleToggleBookmark = (id: number) => {
+        router.post(
+            `/vocabulary/${id}/bookmark`,
             {},
             {
                 preserveScroll: true,
@@ -160,6 +172,10 @@ export function VocabularyTable({ items }: VocabularyTableProps) {
                                         <DropdownMenuItem onClick={() => handleToggleMastery(item.id)}>
                                             <CheckCircle2Icon className="mr-2 size-4 text-emerald-600" />
                                             {item.mastery_level === 'mastered' ? 'Mark as In Learning' : 'Mark as Mastered'}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleToggleBookmark(item.id)}>
+                                            <BookmarkIcon className="mr-2 size-4 text-amber-500" />
+                                            {item.is_bookmarked ? 'Remove Bookmark' : 'Bookmark Word'}
                                         </DropdownMenuItem>
                                         {item.section_id && (
                                             <>

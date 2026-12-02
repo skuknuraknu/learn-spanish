@@ -1,8 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import { AlertCircleIcon, BookOpenIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon, TablePropertiesIcon } from 'lucide-react';
+import { AlertCircleIcon, BookOpenIcon, BrainCircuitIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon, TablePropertiesIcon } from 'lucide-react';
 import { useEffect, type PropsWithChildren } from 'react';
 
 import { MotivationMarquee } from '@/components/motivation-marquee';
+import { Badge } from '@/components/ui/badge';
 import { quizSound } from '@/lib/quiz-sound';
 import type { LearningPreferences } from '@/types/settings';
 import { Separator } from '@/components/ui/separator';
@@ -26,6 +27,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 const NAV = [
     { title: 'Dashboard', href: '/dashboard', icon: LayoutDashboardIcon },
     { title: 'Learning Modules', href: '/modules', icon: BookOpenIcon, match: ['/modules', '/learn'] },
+    { title: 'Smart Review (SRS)', href: '/review', icon: BrainCircuitIcon, match: ['/review'], showSrsBadge: true },
     { title: 'Quiz & Practice', href: '/quiz', icon: SparklesIcon, match: ['/quiz'] },
     { title: 'Matching Game', href: '/matching', icon: Gamepad2Icon, match: ['/matching'] },
     { title: 'Typing Practice', href: '/typing', icon: KeyboardIcon, match: ['/typing'] },
@@ -43,6 +45,7 @@ export default function AppLayout({ title, description, children }: AppLayoutPro
     const { url } = page;
     const path = url.split('?')[0];
     const preferences = (page.props as { preferences?: LearningPreferences }).preferences;
+    const srsDueCount = (page.props as { srsDueCount?: number }).srsDueCount ?? 0;
 
     useEffect(() => {
         if (typeof preferences?.soundEffects === 'boolean') {
@@ -69,7 +72,7 @@ export default function AppLayout({ title, description, children }: AppLayoutPro
                             <SidebarGroupLabel>Navigate</SidebarGroupLabel>
                             <SidebarGroupContent>
                                 <SidebarMenu>
-                                    {NAV.map(({ title: label, href, icon: Icon, match }) => (
+                                    {NAV.map(({ title: label, href, icon: Icon, match, showSrsBadge }) => (
                                         <SidebarMenuItem key={href}>
                                             <SidebarMenuButton
                                                 render={<Link href={href} />}
@@ -77,7 +80,12 @@ export default function AppLayout({ title, description, children }: AppLayoutPro
                                                 tooltip={label}
                                             >
                                                 <Icon aria-hidden="true" />
-                                                <span>{label}</span>
+                                                <span className="flex-1">{label}</span>
+                                                {showSrsBadge && srsDueCount > 0 && (
+                                                    <Badge variant="default" className="ml-auto h-5 px-1.5 text-[10px] tabular-nums">
+                                                        {srsDueCount}
+                                                    </Badge>
+                                                )}
                                             </SidebarMenuButton>
                                         </SidebarMenuItem>
                                     ))}

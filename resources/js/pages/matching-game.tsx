@@ -52,6 +52,7 @@ export default function MatchingGamePage({
                 score: payload.score,
                 accuracy: payload.accuracy,
                 time_spent: payload.timeSpent,
+                learning_section_id: section?.id ?? null,
             },
             {
                 preserveScroll: true,
@@ -97,6 +98,7 @@ export default function MatchingGamePage({
                         <Button
                             variant="outline"
                             size="sm"
+                            nativeButton={false}
                             render={<Link href={section ? `/quiz/${section.id}` : '/quiz'} />}
                         >
                             <SparklesIcon data-icon="inline-start" />

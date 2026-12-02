@@ -1,6 +1,6 @@
 import type { QuizSectionContext } from './quiz';
 
-export type TypingSubMode = 'full' | 'cloze';
+export type TypingSubMode = 'full' | 'cloze' | 'dictation';
 
 export type TypingValidationStatus = 'idle' | 'correct' | 'almost-correct' | 'wrong';
 

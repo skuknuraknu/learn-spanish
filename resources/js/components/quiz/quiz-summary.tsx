@@ -4,9 +4,11 @@ import {
     CheckCircle2Icon,
     FlameIcon,
     RotateCcwIcon,
+    Share2Icon,
     TargetIcon,
     TrophyIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -38,6 +40,16 @@ export function QuizSummary({
     const correctCount = Object.values(userAnswers).filter((a) => a.isCorrect).length;
     const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
     const mistakeCount = totalQuestions - correctCount;
+    const [copiedChallenge, setCopiedChallenge] = useState(false);
+
+    const handleShareChallenge = () => {
+        if (typeof window === 'undefined') return;
+        const basePath = section ? `/quiz/${section.id}` : '/quiz';
+        const url = `${window.location.origin}${basePath}?challenge_score=${score}&challenge_accuracy=${accuracy}`;
+        navigator.clipboard?.writeText(url);
+        setCopiedChallenge(true);
+        setTimeout(() => setCopiedChallenge(false), 2500);
+    };
 
     let banner = {
         title: '¡Fantástico! Luar Biasa!',
@@ -133,6 +145,17 @@ export function QuizSummary({
                             Ulas Jawaban Salah ({mistakeCount})
                         </Button>
                     )}
+
+                    <Button
+                        type="button"
+                        variant="secondary"
+                        size="lg"
+                        onClick={handleShareChallenge}
+                        className="w-full gap-2"
+                    >
+                        <Share2Icon className="size-4" aria-hidden="true" />
+                        {copiedChallenge ? 'Link Tantangan Disalin!' : 'Tantang Teman (Salin Link Skor)'}
+                    </Button>
 
                     <Button
                         onClick={() => {

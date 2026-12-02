@@ -1,18 +1,23 @@
 import {
     ArrowRightIcon,
     CheckCircle2Icon,
+    EyeIcon,
     FlameIcon,
+    GaugeIcon,
+    HeadphonesIcon,
     HelpCircleIcon,
     KeyboardIcon,
     LightbulbIcon,
     RotateCcwIcon,
     SparklesIcon,
     TrophyIcon,
+    Volume2Icon,
     XCircleIcon,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 
+import { speak } from '@/components/learning/sentence-card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -96,6 +101,7 @@ export function TypingPracticeSession({
     const [status, setStatus] = useState<TypingValidationStatus>('idle');
     const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
     const [usedHint, setUsedHint] = useState<boolean>(false);
+    const [showDictationTranslation, setShowDictationTranslation] = useState<boolean>(false);
     const [accentWarning, setAccentWarning] = useState<string | null>(null);
     const [isUppercaseKeyboard, setIsUppercaseKeyboard] = useState<boolean>(false);
 
@@ -146,8 +152,12 @@ export function TypingPracticeSession({
             setUserInput('');
             setStatus('idle');
             setUsedHint(false);
+            setShowDictationTranslation(false);
             setAccentWarning(null);
             inputRef.current?.focus();
+        }
+        if (nextMode === 'dictation') {
+            speak(currentQuestion.spanish_text, { rate: 0.9 });
         }
     };
 
@@ -248,7 +258,7 @@ export function TypingPracticeSession({
         let nextScore = score;
         if (isCorrect) {
             quizSound.playCorrect();
-            const basePoints = subMode === 'full' ? 20 : 15;
+            const basePoints = subMode === 'dictation' ? 25 : subMode === 'full' ? 20 : 15;
             const earnedPoints = usedHint ? Math.max(5, basePoints - 5) : basePoints;
             nextScore = score + earnedPoints;
             setScore(nextScore);
@@ -278,12 +288,18 @@ export function TypingPracticeSession({
         quizSound.playClick();
 
         if (currentIndex < totalQuestions - 1) {
+            const nextQuestion = activeQuestions[currentIndex + 1];
             setCurrentIndex((prev) => prev + 1);
             setUserInput('');
             setStatus('idle');
             setIsSubmitted(false);
             setUsedHint(false);
+            setShowDictationTranslation(false);
             setAccentWarning(null);
+
+            if (subMode === 'dictation' && nextQuestion) {
+                speak(nextQuestion.spanish_text, { rate: 0.9 });
+            }
 
             requestAnimationFrame(() => {
                 inputRef.current?.focus();
@@ -346,7 +362,7 @@ export function TypingPracticeSession({
             <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <div
-                        className="flex items-center gap-1.5"
+                        className="flex flex-wrap items-center gap-1.5"
                         role="group"
                         aria-label="Pilih variasi latihan ketik"
                     >
@@ -365,6 +381,16 @@ export function TypingPracticeSession({
                             onClick={() => handleSwitchSubMode('full')}
                         >
                             Ketik Kalimat Utuh
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant={subMode === 'dictation' ? 'default' : 'outline'}
+                            onClick={() => handleSwitchSubMode('dictation')}
+                            className="gap-1.5"
+                        >
+                            <HeadphonesIcon className="size-3.5" aria-hidden="true" />
+                            Mode Listening / Dikte
                         </Button>
                     </div>
 
@@ -405,7 +431,11 @@ export function TypingPracticeSession({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <Badge variant="secondary">
-                                {subMode === 'cloze' ? 'Lengkapi Bagian Kosong' : 'Terjemahkan ke Spanyol'}
+                                {subMode === 'cloze'
+                                    ? 'Lengkapi Bagian Kosong'
+                                    : subMode === 'dictation'
+                                      ? 'Dengarkan & Ketik (Dikte)'
+                                      : 'Terjemahkan ke Spanyol'}
                             </Badge>
                             {currentQuestion.category && (
                                 <Badge variant="outline">{currentQuestion.category}</Badge>
@@ -424,14 +454,61 @@ export function TypingPracticeSession({
                         )}
                     </div>
 
-                    <CardTitle className="pt-2 text-lg sm:text-xl">
-                        {currentQuestion.translation}
-                    </CardTitle>
-                    <CardDescription>
-                        {subMode === 'cloze'
-                            ? 'Ketik kata bahasa Spanyol yang tepat untuk melengkapi bagian yang kosong di bawah ini.'
-                            : 'Ketik terjemahan lengkap kalimat di atas ke dalam bahasa Spanyol.'}
-                    </CardDescription>
+                    {subMode === 'dictation' ? (
+                        <div className="flex flex-col gap-3 rounded-xl border bg-primary/5 p-4 mt-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+                                    <HeadphonesIcon className="size-4 text-primary" aria-hidden="true" />
+                                    Putar audio lalu ketik kalimat bahasa Spanyol yang kamu dengar
+                                </span>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="xs"
+                                    onClick={() => setShowDictationTranslation((prev) => !prev)}
+                                >
+                                    <EyeIcon data-icon="inline-start" />
+                                    {showDictationTranslation ? 'Sembunyikan Arti' : 'Intip Arti Kalimat'}
+                                </Button>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="default"
+                                    size="sm"
+                                    onClick={() => speak(currentQuestion.spanish_text, { rate: 0.9 })}
+                                >
+                                    <Volume2Icon data-icon="inline-start" />
+                                    Putar Audio (Normal)
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => speak(currentQuestion.spanish_text, { rate: 0.65 })}
+                                >
+                                    <GaugeIcon data-icon="inline-start" />
+                                    Putar Lambat (0.65x)
+                                </Button>
+                            </div>
+                            {(showDictationTranslation || isSubmitted) && (
+                                <p className="text-xs text-muted-foreground">
+                                    Arti kalimat: <strong className="text-foreground">{currentQuestion.translation}</strong>
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <>
+                            <CardTitle className="pt-2 text-lg sm:text-xl">
+                                {currentQuestion.translation}
+                            </CardTitle>
+                            <CardDescription>
+                                {subMode === 'cloze'
+                                    ? 'Ketik kata bahasa Spanyol yang tepat untuk melengkapi bagian yang kosong di bawah ini.'
+                                    : 'Ketik terjemahan lengkap kalimat di atas ke dalam bahasa Spanyol.'}
+                            </CardDescription>
+                        </>
+                    )}
                 </CardHeader>
 
                 <CardContent className="flex flex-col gap-5">

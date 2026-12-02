@@ -1,5 +1,5 @@
 import { Deferred, Head, Link, router } from '@inertiajs/react';
-import { ArrowLeftIcon, ArrowRightIcon, BookOpenIcon, CheckCircle2Icon, CheckIcon, SparklesIcon } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, BookmarkIcon, BookOpenIcon, CheckCircle2Icon, CheckIcon, SparklesIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { SentenceCard } from '@/components/learning/sentence-card';
@@ -64,6 +64,18 @@ function SectionPlayer({ sentences }: { sentences: SentenceLearningProps[] }) {
         );
     };
 
+    const toggleBookmark = () => {
+        if (current.id === undefined) return;
+        router.post(
+            `/sentences/${current.id}/bookmark`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
+    };
+
     return (
         <>
             <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -81,7 +93,16 @@ function SectionPlayer({ sentences }: { sentences: SentenceLearningProps[] }) {
                     <ArrowLeftIcon aria-hidden="true" />
                     Previous
                 </Button>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                        type="button"
+                        variant={current.bookmarked ? 'secondary' : 'outline'}
+                        onClick={toggleBookmark}
+                        className={cn(current.bookmarked && 'border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300')}
+                    >
+                        <BookmarkIcon className={cn('size-4', current.bookmarked && 'fill-current')} aria-hidden="true" />
+                        {current.bookmarked ? 'Tersimpan di Bookmark' : 'Bookmark Kalimat Sulit'}
+                    </Button>
                     <Button variant={current.mastered ? 'secondary' : 'default'} onClick={markMastered} disabled={saving}>
                         {current.mastered ? <CheckCircle2Icon aria-hidden="true" /> : <CheckIcon aria-hidden="true" />}
                         {current.mastered ? 'Mastered' : 'I know this'}

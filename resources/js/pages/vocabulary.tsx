@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    BookmarkIcon,
     BookOpenIcon,
     CheckCircle2Icon,
     ClockIcon,
@@ -49,6 +50,13 @@ export default function Vocabulary({ items, filters, partsOfSpeech, stats }: Voc
             tone: 'text-amber-500',
             bgTone: 'bg-amber-500/10',
         },
+        {
+            label: 'Bookmarked (Kata Sulit)',
+            value: stats.bookmarkedWords ?? 0,
+            icon: BookmarkIcon,
+            tone: 'text-rose-500',
+            bgTone: 'bg-rose-500/10',
+        },
     ];
 
     return (
@@ -59,13 +67,13 @@ export default function Vocabulary({ items, filters, partsOfSpeech, stats }: Voc
                 description="Explore all Spanish words you have collected from lessons, study grammar notes, and monitor mastery."
             >
                 {/* Stats Summary Bar */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     {statCards.map((stat) => {
                         const Icon = stat.icon;
                         return (
                             <Card key={stat.label} size="sm">
                                 <CardContent className="flex items-center gap-3">
-                                    <div className={cn('flex size-10 items-center justify-center rounded-lg', stat.bgTone)}>
+                                    <div className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', stat.bgTone)}>
                                         <Icon className={cn('size-5', stat.tone)} aria-hidden="true" />
                                     </div>
                                     <div>
@@ -79,6 +87,25 @@ export default function Vocabulary({ items, filters, partsOfSpeech, stats }: Voc
                         );
                     })}
                 </div>
+
+                {/* Custom Bookmark Deck Practice Banner */}
+                {(stats.bookmarkedWords ?? 0) > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
+                        <div className="flex items-center gap-2.5 text-xs sm:text-sm">
+                            <BookmarkIcon className="size-4 shrink-0 fill-amber-500 text-amber-600" aria-hidden="true" />
+                            <span>
+                                Kamu memiliki <strong>{stats.bookmarkedWords} kosakata sulit</strong> yang disimpan di Bookmark. Latih semuanya dalam satu sesi khusus!
+                            </span>
+                        </div>
+                        <Link
+                            href="/quiz?bookmarked=1"
+                            className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5')}
+                        >
+                            <SparklesIcon className="size-3.5" aria-hidden="true" />
+                            Latih Deck Bookmark
+                        </Link>
+                    </div>
+                )}
 
                 {/* Controls & Filter Bar */}
                 <VocabularyControls

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LearningSection;
 use App\Models\Sentence;
+use App\Models\StudySession;
 use App\Models\User;
 use App\Models\UserSentenceProgress;
 use App\Models\WordBreakdown;
@@ -76,7 +77,11 @@ class TypingPracticeController extends Controller
             'results.*.sentence_id' => 'required|integer|exists:sentences,id',
             'results.*.is_correct' => 'required|boolean',
             'results.*.rating' => 'nullable|string',
-            'score' => 'nullable|integer',
+            'score' => 'nullable|integer|min:0',
+            'accuracy' => 'nullable|integer|min:0|max:100',
+            'time_spent' => 'nullable|integer|min:0',
+            'learning_section_id' => 'nullable|integer|exists:learning_sections,id',
+            'mode' => 'nullable|string|in:typing,dictation',
         ]);
 
         $user = $request->user() ?? User::query()->first();
@@ -85,28 +90,23 @@ class TypingPracticeController extends Controller
         }
 
         foreach ($validated['results'] as $item) {
-            $progress = UserSentenceProgress::firstOrNew([
-                'user_id' => $user->id,
-                'sentence_id' => $item['sentence_id'],
-            ]);
-
-            $isCorrect = (bool) $item['is_correct'];
-            $rating = $item['rating'] ?? null;
-
-            if ($isCorrect || in_array($rating, ['good', 'easy'], true)) {
-                if ($progress->status === 'learning' || $rating === 'easy') {
-                    $progress->status = 'mastered';
-                } else {
-                    $progress->status = 'learning';
-                }
-            } else {
-                $progress->status = 'learning';
-            }
-
-            $progress->review_count = ($progress->review_count ?? 0) + 1;
-            $progress->last_reviewed_at = now();
-            $progress->save();
+            UserSentenceProgress::recordReview(
+                user: $user,
+                sentenceId: (int) $item['sentence_id'],
+                isCorrect: (bool) $item['is_correct'],
+                rating: $item['rating'] ?? null,
+            );
         }
+
+        StudySession::recordFromResults(
+            user: $user,
+            mode: $validated['mode'] ?? 'typing',
+            results: $validated['results'],
+            score: (int) ($validated['score'] ?? 0),
+            learningSectionId: $validated['learning_section_id'] ?? null,
+            accuracy: isset($validated['accuracy']) ? (int) $validated['accuracy'] : null,
+            timeSpentSeconds: isset($validated['time_spent']) ? (int) $validated['time_spent'] : null,
+        );
 
         return redirect()->back();
     }
@@ -141,11 +141,11 @@ class TypingPracticeController extends Controller
             // Choose a meaningful word from breakdowns (prefer verbs, nouns, adjectives, or longer words)
             /** @var WordBreakdown|null $targetWord */
             $targetWord = $words
-                ->sortByDesc(fn (WordBreakdown $w) => mb_strlen(trim($w->word, " \t\n\r\0\x0B.,¡!¿?\"'")))
+                ->sortByDesc(fn (WordBreakdown $w) => mb_strlen($this->cleanSpanishToken($w->word)))
                 ->first();
 
             if ($targetWord) {
-                $cleanWord = trim($targetWord->word, " \t\n\r\0\x0B.,¡!¿?\"'");
+                $cleanWord = $this->cleanSpanishToken($targetWord->word);
                 $clozeAnswer = $cleanWord !== '' ? $cleanWord : $targetWord->word;
                 $clozeSentence = $this->replaceFirstOccurrence(
                     $sentence->spanish_text,
@@ -156,9 +156,9 @@ class TypingPracticeController extends Controller
                 $grammarNotes = $targetWord->grammar_notes;
             } else {
                 // Fallback: blank out the last word of the Spanish sentence
-                $tokens = preg_split('/\s+/', trim($sentence->spanish_text)) ?: [];
+                $tokens = preg_split('/\s+/u', trim($sentence->spanish_text)) ?: [];
                 $lastToken = end($tokens) ?: $sentence->spanish_text;
-                $clozeAnswer = trim($lastToken, " \t\n\r\0\x0B.,¡!¿?\"'");
+                $clozeAnswer = $this->cleanSpanishToken($lastToken);
                 $clozeSentence = $this->replaceFirstOccurrence(
                     $sentence->spanish_text,
                     $clozeAnswer,
@@ -190,6 +190,14 @@ class TypingPracticeController extends Controller
         }
 
         return $questions;
+    }
+
+    /**
+     * Unicode-safe strip of surrounding Spanish punctuation and whitespace.
+     */
+    private function cleanSpanishToken(string $value): string
+    {
+        return preg_replace('/^[\s.,¡!¿?"\']+|[\s.,¡!¿?"\']+$/u', '', $value) ?? trim($value);
     }
 
     /**
@@ -235,4 +243,3 @@ class TypingPracticeController extends Controller
         return $streak;
     }
 }
-

@@ -11,6 +11,7 @@ export interface VocabularyItem {
     sentence_id: number;
     section_id?: number | null;
     mastery_level: MasteryLevel;
+    is_bookmarked?: boolean;
     review_count: number;
 }
 
@@ -41,6 +42,7 @@ export interface VocabularyStats {
     totalWords: number;
     masteredWords: number;
     learningWords: number;
+    bookmarkedWords?: number;
 }
 
 export interface VocabularyPageProps {

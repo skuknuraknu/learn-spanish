@@ -188,6 +188,13 @@ export function VocabularyControls({
                     >
                         New
                     </Badge>
+                    <Badge
+                        variant={selectedStatus === 'bookmarked' ? 'default' : 'outline'}
+                        className="cursor-pointer select-none transition-all hover:border-rose-500/50"
+                        onClick={() => handleStatusClick('bookmarked')}
+                    >
+                        Bookmarked (Kata Sulit)
+                    </Badge>
                 </div>
 
                 {hasActiveFilters && (

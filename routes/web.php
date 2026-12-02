@@ -5,6 +5,7 @@ use App\Http\Controllers\LearningController;
 use App\Http\Controllers\MatchingGameController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TypingPracticeController;
 use App\Http\Controllers\VocabularyController;
@@ -17,6 +18,10 @@ Route::get('/modules', [ModuleController::class, 'index'])->name('modules');
 Route::get('/learn', [LearningController::class, 'resume'])->name('learn');
 Route::get('/learn/{learningSection}', [LearningController::class, 'show'])->name('learn.section');
 Route::post('/sentences/{sentence}/mastered', [LearningController::class, 'markMastered'])->name('sentences.mastered');
+Route::post('/sentences/{sentence}/bookmark', [LearningController::class, 'toggleBookmark'])->name('sentences.bookmark');
+
+Route::get('/review', [ReviewController::class, 'show'])->name('review');
+Route::post('/review/finish', [ReviewController::class, 'finish'])->name('review.finish');
 
 Route::get('/quiz', [QuizController::class, 'show'])->name('quiz');
 Route::get('/quiz/{learningSection}', [QuizController::class, 'show'])->name('quiz.section');
@@ -32,6 +37,7 @@ Route::post('/typing/finish', [TypingPracticeController::class, 'finish'])->name
 
 Route::get('/vocabulary', [VocabularyController::class, 'index'])->name('vocabulary');
 Route::post('/vocabulary/{wordBreakdown}/mastery', [VocabularyController::class, 'toggleMastery'])->name('vocabulary.mastery');
+Route::post('/vocabulary/{wordBreakdown}/bookmark', [VocabularyController::class, 'toggleBookmark'])->name('vocabulary.bookmark');
 
 Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
 Route::patch('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');

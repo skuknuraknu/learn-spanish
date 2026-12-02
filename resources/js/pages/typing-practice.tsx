@@ -37,6 +37,10 @@ export default function TypingPracticePage({
             return;
         }
 
+        const correctCount = payload.records.filter((r) => r.isCorrect).length;
+        const accuracy = Math.round((correctCount / payload.records.length) * 100);
+        const isDictation = payload.records.some((r) => r.subMode === 'dictation');
+
         router.post(
             '/typing/finish',
             {
@@ -46,6 +50,9 @@ export default function TypingPracticePage({
                     rating: rec.isCorrect ? (rec.usedHint ? 'good' : 'easy') : 'hard',
                 })),
                 score: payload.score,
+                accuracy,
+                mode: isDictation ? 'dictation' : 'typing',
+                learning_section_id: section?.id ?? null,
             },
             {
                 preserveScroll: true,
@@ -82,6 +89,7 @@ export default function TypingPracticePage({
                         <Button
                             variant="outline"
                             size="sm"
+                            nativeButton={false}
                             render={<Link href={section ? `/matching/${section.id}` : '/matching'} />}
                         >
                             <Gamepad2Icon data-icon="inline-start" />
@@ -91,6 +99,7 @@ export default function TypingPracticePage({
                         <Button
                             variant="outline"
                             size="sm"
+                            nativeButton={false}
                             render={<Link href={section ? `/quiz/${section.id}` : '/quiz'} />}
                         >
                             <SparklesIcon data-icon="inline-start" />

@@ -15,6 +15,7 @@ import { Flashcard } from '@/components/quiz/flashcard';
 import { MatchingGame } from '@/components/quiz/matching-game';
 import { MultipleChoiceQuiz } from '@/components/quiz/multiple-choice-quiz';
 import { QuizSummary } from '@/components/quiz/quiz-summary';
+import { SentenceBuilder } from '@/components/quiz/sentence-builder';
 import { TypingPracticeSession } from '@/components/quiz/typing-quiz';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -36,6 +37,8 @@ export default function Quiz({
     title,
     section,
     questions,
+    grammarQuestions = [],
+    sentenceBuilderQuestions = [],
     matchingPairs = [],
     typingQuestions = [],
     currentStreak,
@@ -49,6 +52,21 @@ export default function Quiz({
     const [currentAnswered, setCurrentAnswered] = useState(false);
     const [modeOverride, setModeOverride] = useState<QuizPracticeMode>('mixed');
     const [soundOn, setSoundOn] = useState(() => quizSound.isEnabled());
+
+    const handleModeChange = (nextMode: QuizPracticeMode) => {
+        quizSound.playClick();
+        const switchingGrammar = (modeOverride === 'grammar') !== (nextMode === 'grammar');
+        setModeOverride(nextMode);
+
+        if (switchingGrammar) {
+            setActiveQuestions(nextMode === 'grammar' ? grammarQuestions : questions);
+            setCurrentIndex(0);
+            setScore(0);
+            setUserAnswers({});
+            setIsCompleted(false);
+            setCurrentAnswered(false);
+        }
+    };
 
     // Handle case where questions list is empty
     if (!activeQuestions || activeQuestions.length === 0) {
@@ -79,9 +97,14 @@ export default function Quiz({
 
     // Determine current effective question type
     const effectiveType: QuestionType =
-        modeOverride === 'mixed' || modeOverride === 'matching' || modeOverride === 'typing'
-            ? currentQuestion.question_type
-            : modeOverride;
+        modeOverride === 'grammar'
+            ? 'multiple-choice'
+            : modeOverride === 'mixed' ||
+                modeOverride === 'matching' ||
+                modeOverride === 'typing' ||
+                modeOverride === 'sentence-builder'
+              ? currentQuestion.question_type
+              : modeOverride;
 
     const handleAnswerSubmitted = (isCorrect: boolean, selectedText: string, rating?: AssessmentRating) => {
         const points = isCorrect ? (rating === 'easy' ? 15 : 10) : 0;
@@ -135,18 +158,29 @@ export default function Quiz({
     const finishQuiz = (finalAnswers: Record<number, UserAnswerRecord>) => {
         setIsCompleted(true);
 
-        // Submit quiz results asynchronously to backend to update user_sentence_progress
+        // Submit quiz results asynchronously to backend to update user_sentence_progress & study_sessions
         const resultsPayload = Object.values(finalAnswers).map((item) => ({
             sentence_id: item.sentenceId,
             is_correct: item.isCorrect,
             rating: item.rating,
         }));
 
+        const sessionMode =
+            modeOverride === 'grammar'
+                ? 'grammar'
+                : modeOverride === 'flashcard'
+                  ? 'flashcard'
+                  : modeOverride === 'multiple-choice'
+                    ? 'quiz'
+                    : 'mixed';
+
         router.post(
             '/quiz/finish',
             {
                 results: resultsPayload,
                 score,
+                mode: sessionMode,
+                learning_section_id: section?.id ?? null,
             },
             {
                 preserveScroll: true,
@@ -156,7 +190,7 @@ export default function Quiz({
     };
 
     const handleRetry = () => {
-        setActiveQuestions(questions);
+        setActiveQuestions(modeOverride === 'grammar' ? grammarQuestions : questions);
         setCurrentIndex(0);
         setScore(0);
         setUserAnswers({});
@@ -171,7 +205,8 @@ export default function Quiz({
                 .map((ans) => ans.sentenceId),
         );
 
-        const mistakeQuestions = questions.filter((q) => mistakeSentenceIds.has(q.sentence_id));
+        const sourcePool = modeOverride === 'grammar' ? grammarQuestions : questions;
+        const mistakeQuestions = sourcePool.filter((q) => mistakeSentenceIds.has(q.sentence_id));
 
         if (mistakeQuestions.length > 0) {
             setActiveQuestions(mistakeQuestions);
@@ -233,78 +268,92 @@ export default function Quiz({
 
                         {/* Mode selector pills with smooth active states */}
                         {!isCompleted && (
-                            <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1 text-xs">
+                            <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1 text-xs">
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        quizSound.playClick();
-                                        setModeOverride('mixed');
-                                    }}
+                                    onClick={() => handleModeChange('mixed')}
                                     className={cn(
-                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
                                         modeOverride === 'mixed'
                                             ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                            : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
                                     )}
                                 >
                                     Mixed
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        quizSound.playClick();
-                                        setModeOverride('multiple-choice');
-                                    }}
+                                    onClick={() => handleModeChange('multiple-choice')}
                                     className={cn(
-                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
                                         modeOverride === 'multiple-choice'
                                             ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                            : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
                                     )}
                                 >
                                     Multiple Choice
                                 </button>
+                                {grammarQuestions.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleModeChange('grammar')}
+                                        className={cn(
+                                            'flex cursor-pointer items-center gap-1 rounded px-2.5 py-1 font-medium transition-all duration-200',
+                                            modeOverride === 'grammar'
+                                                ? 'bg-background text-primary shadow-xs'
+                                                : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
+                                        )}
+                                    >
+                                        <SparklesIcon className="size-3" aria-hidden="true" />
+                                        Grammar Drill ({grammarQuestions.length})
+                                    </button>
+                                )}
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        quizSound.playClick();
-                                        setModeOverride('flashcard');
-                                    }}
+                                    onClick={() => handleModeChange('flashcard')}
                                     className={cn(
-                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
                                         modeOverride === 'flashcard'
                                             ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                            : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
                                     )}
                                 >
                                     Flashcards
                                 </button>
+                                {sentenceBuilderQuestions.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleModeChange('sentence-builder')}
+                                        className={cn(
+                                            'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
+                                            modeOverride === 'sentence-builder'
+                                                ? 'bg-background text-foreground shadow-xs'
+                                                : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
+                                        )}
+                                    >
+                                        Sentence Builder
+                                    </button>
+                                )}
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        quizSound.playClick();
-                                        setModeOverride('matching');
-                                    }}
+                                    onClick={() => handleModeChange('matching')}
                                     className={cn(
-                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
                                         modeOverride === 'matching'
                                             ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                            : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
                                     )}
                                 >
                                     Matching Game
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        quizSound.playClick();
-                                        setModeOverride('typing');
-                                    }}
+                                    onClick={() => handleModeChange('typing')}
                                     className={cn(
-                                        'rounded px-2.5 py-1 font-medium transition-all duration-200 cursor-pointer',
+                                        'cursor-pointer rounded px-2.5 py-1 font-medium transition-all duration-200',
                                         modeOverride === 'typing'
                                             ? 'bg-background text-foreground shadow-xs'
-                                            : 'text-muted-foreground hover:text-foreground hover:bg-background/40'
+                                            : 'text-muted-foreground hover:bg-background/40 hover:text-foreground',
                                     )}
                                 >
                                     Typing
@@ -314,7 +363,36 @@ export default function Quiz({
                     </div>
                 </div>
 
-                {modeOverride === 'typing' ? (
+                {modeOverride === 'sentence-builder' ? (
+                    <SentenceBuilder
+                        questions={sentenceBuilderQuestions}
+                        currentStreak={currentStreak}
+                        onComplete={(payload) => {
+                            if (payload.results.length === 0) {
+                                return;
+                            }
+                            router.post(
+                                '/quiz/finish',
+                                {
+                                    results: payload.results.map((r) => ({
+                                        sentence_id: r.sentence_id,
+                                        is_correct: r.is_correct,
+                                        rating: r.rating,
+                                    })),
+                                    score: payload.score,
+                                    mode: 'sentence_builder',
+                                    accuracy: payload.accuracy,
+                                    learning_section_id: section?.id ?? null,
+                                },
+                                {
+                                    preserveScroll: true,
+                                    preserveState: true,
+                                },
+                            );
+                        }}
+                        onReturnToLearn={() => router.visit(section ? `/learn/${section.id}` : '/modules')}
+                    />
+                ) : modeOverride === 'typing' ? (
                     <TypingPracticeSession
                         questions={typingQuestions}
                         currentStreak={currentStreak}
@@ -322,6 +400,8 @@ export default function Quiz({
                             if (payload.records.length === 0) {
                                 return;
                             }
+                            const correctCount = payload.records.filter((r) => r.isCorrect).length;
+                            const accuracy = Math.round((correctCount / payload.records.length) * 100);
                             router.post(
                                 '/quiz/finish',
                                 {
@@ -331,6 +411,9 @@ export default function Quiz({
                                         rating: rec.isCorrect ? (rec.usedHint ? 'good' : 'easy') : 'hard',
                                     })),
                                     score: payload.score,
+                                    mode: 'typing',
+                                    accuracy,
+                                    learning_section_id: section?.id ?? null,
                                 },
                                 {
                                     preserveScroll: true,
@@ -350,8 +433,16 @@ export default function Quiz({
                             router.post(
                                 '/quiz/finish',
                                 {
-                                    results: payload.results,
+                                    results: payload.results.map((r) => ({
+                                        sentence_id: r.sentence_id,
+                                        is_correct: r.is_correct,
+                                        rating: r.rating,
+                                    })),
                                     score: payload.score,
+                                    mode: 'matching',
+                                    accuracy: payload.accuracy,
+                                    time_spent: payload.timeSpent,
+                                    learning_section_id: section?.id ?? null,
                                 },
                                 {
                                     preserveScroll: true,

@@ -1,4 +1,4 @@
-import { CheckCircle2Icon, HelpCircleIcon, Volume2Icon, XCircleIcon } from 'lucide-react';
+import { CheckCircle2Icon, HelpCircleIcon, SparklesIcon, Volume2Icon, XCircleIcon } from 'lucide-react';
 import { useState } from 'react';
 
 import { speak } from '@/components/learning/sentence-card';
@@ -21,6 +21,8 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
     const [selectedOption, setSelectedOption] = useState<string | null>(null);
     const [hasAnswered, setHasAnswered] = useState(false);
 
+    const isGrammarDrill = Boolean(question.is_grammar_drill);
+
     const handleOptionClick = (option: string) => {
         if (hasAnswered) return;
 
@@ -39,12 +41,51 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
         onSelectAnswer(isCorrect, option);
     };
 
+    const audioText = isGrammarDrill
+        ? question.full_sentence || question.spanish_text.replace(/___+/g, question.correct_answer)
+        : question.spanish_text;
+
+    const canListen = !isGrammarDrill || hasAnswered;
+
+    const renderStem = () => {
+        if (!isGrammarDrill || !question.spanish_text.includes('___')) {
+            return question.spanish_text;
+        }
+
+        const parts = question.spanish_text.split(/___+/g);
+        const answerParts = question.correct_answer.split(' / ');
+
+        return parts.map((part, idx) => (
+            <span key={idx}>
+                {part}
+                {idx < parts.length - 1 && (
+                    <span
+                        className={cn(
+                            'mx-1 inline-block min-w-16 rounded-md border-b-2 px-2 py-0.5 align-baseline font-mono text-base sm:text-xl',
+                            hasAnswered
+                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                : 'border-primary bg-primary/10 text-primary',
+                        )}
+                    >
+                        {hasAnswered ? (answerParts[idx] ?? question.correct_answer) : '___'}
+                    </span>
+                )}
+            </span>
+        ));
+    };
+
     return (
         <Card className="mx-auto w-full max-w-2xl border bg-card shadow-sm transition-all duration-300 animate-card-enter">
             <CardContent className="flex flex-col gap-6 p-6 sm:p-8">
                 {/* Meta Header */}
                 <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {isGrammarDrill && (
+                            <Badge variant="default" className="gap-1">
+                                <SparklesIcon className="size-3" aria-hidden="true" />
+                                Grammar Drill
+                            </Badge>
+                        )}
                         {question.difficulty && (
                             <Badge variant="secondary" className="capitalize">
                                 {question.difficulty}
@@ -56,32 +97,39 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
                             </Badge>
                         )}
                     </div>
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    className="shrink-0 text-muted-foreground transition-transform hover:scale-110 hover:text-foreground"
-                                    onClick={() => speak(question.spanish_text)}
-                                    aria-label="Listen to pronunciation"
-                                />
-                            }
-                        >
-                            <Volume2Icon className="size-4" aria-hidden="true" />
-                        </TooltipTrigger>
-                        <TooltipContent>Listen in Spanish</TooltipContent>
-                    </Tooltip>
+                    {canListen && (
+                        <Tooltip>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="shrink-0 text-muted-foreground transition-transform hover:scale-110 hover:text-foreground"
+                                        onClick={() => speak(audioText)}
+                                        aria-label="Listen to pronunciation"
+                                    />
+                                }
+                            >
+                                <Volume2Icon className="size-4" aria-hidden="true" />
+                            </TooltipTrigger>
+                            <TooltipContent>Listen in Spanish</TooltipContent>
+                        </Tooltip>
+                    )}
                 </div>
 
                 {/* Prompt Banner with subtle glow */}
                 <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-gradient-to-b from-muted/50 to-muted/20 p-5 text-center shadow-xs">
                     <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        Select the correct translation
+                        {isGrammarDrill ? 'Lengkapi kalimat tata bahasa berikut' : 'Select the correct translation'}
                     </span>
                     <p lang="es" className="font-heading text-xl font-bold leading-tight sm:text-2xl">
-                        {question.spanish_text}
+                        {renderStem()}
                     </p>
+                    {isGrammarDrill && question.prompt && (
+                        <p className="text-sm text-muted-foreground">
+                            &ldquo;{question.prompt}&rdquo;
+                        </p>
+                    )}
                 </div>
 
                 {/* 2x2 Options Grid with tactile hover & staggered entrance */}
@@ -135,7 +183,9 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
                                     >
                                         {OPTION_LETTERS[idx] ?? idx + 1}
                                     </span>
-                                    <span className="text-sm leading-snug sm:text-base">{option}</span>
+                                    <span lang={isGrammarDrill ? 'es' : undefined} className="text-sm leading-snug sm:text-base">
+                                        {option}
+                                    </span>
                                 </div>
 
                                 {hasAnswered && isSelected && isCorrectAnswer && (
@@ -145,7 +195,7 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
                                     <XCircleIcon className="size-5 shrink-0 text-rose-600 dark:text-rose-400 animate-in zoom-in-50 duration-300" />
                                 )}
                                 {hasAnswered && !isSelected && isCorrectAnswer && (
-                                    <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                                    <span className="text-[11px] font-semibold tracking-wider text-emerald-600 uppercase dark:text-emerald-400">
                                         Correct
                                     </span>
                                 )}
@@ -185,16 +235,30 @@ export function MultipleChoiceQuiz({ question, onSelectAnswer }: MultipleChoiceQ
                         </div>
 
                         <div className="text-xs text-muted-foreground">
-                            <span className="font-semibold text-foreground">Artinya: </span>
+                            <span className="font-semibold text-foreground">
+                                {isGrammarDrill ? 'Jawaban tepat: ' : 'Artinya: '}
+                            </span>
                             {question.correct_answer}
+                            {isGrammarDrill && question.full_sentence && (
+                                <span className="ml-1.5 italic" lang="es">
+                                    ({question.full_sentence})
+                                </span>
+                            )}
                         </div>
 
-                        {(question.word_breakdown_hint || question.explanation) && (
-                            <div className="flex items-start gap-2 pt-1 text-xs text-muted-foreground">
-                                <HelpCircleIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
-                                <p>{question.word_breakdown_hint || question.explanation}</p>
-                            </div>
-                        )}
+                        {isGrammarDrill
+                            ? question.explanation && (
+                                  <div className="flex items-start gap-2 pt-1 text-xs text-muted-foreground">
+                                      <HelpCircleIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                                      <p className="text-foreground/90">{question.explanation}</p>
+                                  </div>
+                              )
+                            : (question.word_breakdown_hint || question.explanation) && (
+                                  <div className="flex items-start gap-2 pt-1 text-xs text-muted-foreground">
+                                      <HelpCircleIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
+                                      <p>{question.word_breakdown_hint || question.explanation}</p>
+                                  </div>
+                              )}
                     </div>
                 )}
             </CardContent>

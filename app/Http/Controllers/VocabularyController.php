@@ -52,6 +52,9 @@ class VocabularyController extends Controller
                 } elseif ($status === 'learning') {
                     $learningSentenceIds = $progress->where('status', 'learning')->pluck('sentence_id');
                     $query->whereIn('sentence_id', $learningSentenceIds);
+                } elseif ($status === 'bookmarked') {
+                    $bookmarkedSentenceIds = $progress->where('is_bookmarked', true)->pluck('sentence_id');
+                    $query->whereIn('sentence_id', $bookmarkedSentenceIds);
                 } elseif ($status === 'new') {
                     $knownSentenceIds = $progress->pluck('sentence_id');
                     $query->whereNotIn('sentence_id', $knownSentenceIds);
@@ -78,6 +81,7 @@ class VocabularyController extends Controller
                 'sentence_id' => $item->sentence_id,
                 'section_id' => $item->sentence?->learning_section_id,
                 'mastery_level' => $prog?->status ?? 'new',
+                'is_bookmarked' => (bool) ($prog?->is_bookmarked ?? false),
                 'review_count' => $prog?->review_count ?? 0,
             ];
         });
@@ -92,10 +96,12 @@ class VocabularyController extends Controller
         // Calculate general vocabulary statistics
         $masteredSentenceIds = $progress->where('status', 'mastered')->pluck('sentence_id');
         $learningSentenceIds = $progress->where('status', 'learning')->pluck('sentence_id');
+        $bookmarkedSentenceIds = $progress->where('is_bookmarked', true)->pluck('sentence_id');
 
         $totalWords = WordBreakdown::count();
         $masteredWords = WordBreakdown::whereIn('sentence_id', $masteredSentenceIds)->count();
         $learningWords = WordBreakdown::whereIn('sentence_id', $learningSentenceIds)->count();
+        $bookmarkedWords = WordBreakdown::whereIn('sentence_id', $bookmarkedSentenceIds)->count();
 
         return Inertia::render('vocabulary', [
             'items' => $paginated,
@@ -109,8 +115,32 @@ class VocabularyController extends Controller
                 'totalWords' => $totalWords,
                 'masteredWords' => $masteredWords,
                 'learningWords' => $learningWords,
+                'bookmarkedWords' => $bookmarkedWords,
             ],
         ]);
+    }
+
+    public function toggleBookmark(Request $request, WordBreakdown $wordBreakdown): RedirectResponse
+    {
+        $user = $request->user() ?? User::query()->first();
+        if (! $user) {
+            return redirect()->back();
+        }
+
+        $progress = UserSentenceProgress::firstOrNew([
+            'user_id' => $user->id,
+            'sentence_id' => $wordBreakdown->sentence_id,
+        ]);
+
+        if (! $progress->exists) {
+            $progress->status = 'new';
+            $progress->review_count = 0;
+        }
+
+        $progress->is_bookmarked = ! (bool) $progress->is_bookmarked;
+        $progress->save();
+
+        return redirect()->back();
     }
 
     public function toggleMastery(Request $request, WordBreakdown $wordBreakdown): RedirectResponse

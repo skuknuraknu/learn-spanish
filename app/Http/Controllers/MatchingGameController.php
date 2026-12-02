@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LearningSection;
 use App\Models\Sentence;
+use App\Models\StudySession;
 use App\Models\User;
 use App\Models\UserSentenceProgress;
 use App\Models\WordBreakdown;
@@ -100,9 +101,10 @@ class MatchingGameController extends Controller
             'results.*.sentence_id' => 'required|integer|exists:sentences,id',
             'results.*.is_correct' => 'required|boolean',
             'results.*.rating' => 'nullable|string',
-            'score' => 'nullable|integer',
-            'accuracy' => 'nullable|integer',
-            'time_spent' => 'nullable|integer',
+            'score' => 'nullable|integer|min:0',
+            'accuracy' => 'nullable|integer|min:0|max:100',
+            'time_spent' => 'nullable|integer|min:0',
+            'learning_section_id' => 'nullable|integer|exists:learning_sections,id',
         ]);
 
         $user = $request->user() ?? User::query()->first();
@@ -111,28 +113,23 @@ class MatchingGameController extends Controller
         }
 
         foreach ($validated['results'] as $item) {
-            $progress = UserSentenceProgress::firstOrNew([
-                'user_id' => $user->id,
-                'sentence_id' => $item['sentence_id'],
-            ]);
-
-            $isCorrect = (bool) $item['is_correct'];
-            $rating = $item['rating'] ?? null;
-
-            if ($isCorrect || in_array($rating, ['good', 'easy'], true)) {
-                if ($progress->status === 'learning' || $rating === 'easy') {
-                    $progress->status = 'mastered';
-                } else {
-                    $progress->status = 'learning';
-                }
-            } else {
-                $progress->status = 'learning';
-            }
-
-            $progress->review_count = ($progress->review_count ?? 0) + 1;
-            $progress->last_reviewed_at = now();
-            $progress->save();
+            UserSentenceProgress::recordReview(
+                user: $user,
+                sentenceId: (int) $item['sentence_id'],
+                isCorrect: (bool) $item['is_correct'],
+                rating: $item['rating'] ?? null,
+            );
         }
+
+        StudySession::recordFromResults(
+            user: $user,
+            mode: 'matching',
+            results: $validated['results'],
+            score: (int) ($validated['score'] ?? 0),
+            learningSectionId: $validated['learning_section_id'] ?? null,
+            accuracy: isset($validated['accuracy']) ? (int) $validated['accuracy'] : null,
+            timeSpentSeconds: isset($validated['time_spent']) ? (int) $validated['time_spent'] : null,
+        );
 
         return redirect()->back();
     }
@@ -158,7 +155,8 @@ class MatchingGameController extends Controller
         $pairs = [];
 
         foreach ($words as $word) {
-            $cleanSpanish = mb_strtolower(trim($word->word, " \t\n\r\0\x0B.,¡!¿?\"'"));
+            $trimmedWord = $this->cleanSpanishToken($word->word);
+            $cleanSpanish = mb_strtolower($trimmedWord);
             $cleanMeaning = mb_strtolower(trim($word->literal_translation));
 
             if ($cleanSpanish === '' || $cleanMeaning === '') {
@@ -175,7 +173,7 @@ class MatchingGameController extends Controller
             $pairs[] = [
                 'id' => $word->id,
                 'sentence_id' => $word->sentence_id,
-                'spanish' => trim($word->word, " \t\n\r\0\x0B.,¡!¿?\"'"),
+                'spanish' => $trimmedWord,
                 'indonesian' => $word->literal_translation,
                 'part_of_speech' => $word->part_of_speech,
                 'grammar_notes' => $word->grammar_notes,
@@ -188,6 +186,15 @@ class MatchingGameController extends Controller
         }
 
         return $pairs;
+    }
+
+    /**
+     * Unicode-safe strip of surrounding Spanish punctuation and whitespace.
+     * Avoids PHP's single-byte trim() corrupting multi-byte UTF-8 characters like "á" (\xC3\xA1) when "!"/"¡" (\xC2\xA1) is in the mask.
+     */
+    public function cleanSpanishToken(string $value): string
+    {
+        return preg_replace('/^[\s.,¡!¿?"\']+|[\s.,¡!¿?"\']+$/u', '', $value) ?? trim($value);
     }
 
     /**
@@ -214,4 +221,3 @@ class MatchingGameController extends Controller
         return $streak;
     }
 }
-

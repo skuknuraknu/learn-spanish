@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import {
+    BookmarkIcon,
     CheckCircle2Icon,
     ClockIcon,
     ExternalLinkIcon,
@@ -32,6 +33,17 @@ export function VocabularyCard({ item }: VocabularyCardProps) {
     const handleToggleMastery = () => {
         router.post(
             `/vocabulary/${item.id}/mastery`,
+            {},
+            {
+                preserveScroll: true,
+                preserveState: true,
+            },
+        );
+    };
+
+    const handleToggleBookmark = () => {
+        router.post(
+            `/vocabulary/${item.id}/bookmark`,
             {},
             {
                 preserveScroll: true,
@@ -93,40 +105,71 @@ export function VocabularyCard({ item }: VocabularyCardProps) {
                             </Tooltip>
                         </div>
 
-                        {/* Actions Dropdown */}
-                        <DropdownMenu>
-                            <DropdownMenuTrigger
-                                render={
-                                    <Button
-                                        variant="ghost"
-                                        size="icon-xs"
-                                        className="size-7 text-muted-foreground hover:text-foreground"
-                                        aria-label="Word options"
-                                    />
-                                }
-                            >
-                                <MoreVerticalIcon className="size-3.5" />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={handleToggleMastery}>
-                                    <CheckCircle2Icon className="mr-2 size-4 text-emerald-600" />
-                                    {item.mastery_level === 'mastered' ? 'Mark as In Learning' : 'Mark as Mastered'}
-                                </DropdownMenuItem>
-                                {item.section_id && (
-                                    <>
-                                        <DropdownMenuItem onClick={() => router.visit(`/quiz/${item.section_id}`)}>
-                                            <SparklesIcon className="mr-2 size-4 text-primary" />
-                                            Practice in Quiz
-                                        </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem onClick={() => router.visit(`/learn/${item.section_id}`)}>
-                                            <ExternalLinkIcon className="mr-2 size-4" />
-                                            Go to Lesson Section
-                                        </DropdownMenuItem>
-                                    </>
-                                )}
-                            </DropdownMenuContent>
-                        </DropdownMenu>
+                        {/* Actions Dropdown & Bookmark Button */}
+                        <div className="flex items-center gap-1">
+                            <Tooltip>
+                                <TooltipTrigger
+                                    render={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            onClick={handleToggleBookmark}
+                                            className={cn(
+                                                'size-7 transition-colors',
+                                                item.is_bookmarked
+                                                    ? 'text-amber-500 hover:text-amber-600'
+                                                    : 'text-muted-foreground hover:text-foreground',
+                                            )}
+                                            aria-label={`Bookmark ${item.word}`}
+                                        />
+                                    }
+                                >
+                                    <BookmarkIcon className={cn('size-3.5', item.is_bookmarked && 'fill-current')} />
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {item.is_bookmarked ? 'Hapus dari Bookmark' : 'Simpan ke Bookmark (Kata Sulit)'}
+                                </TooltipContent>
+                            </Tooltip>
+
+                            <DropdownMenu>
+                                <DropdownMenuTrigger
+                                    render={
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-xs"
+                                            className="size-7 text-muted-foreground hover:text-foreground"
+                                            aria-label="Word options"
+                                        />
+                                    }
+                                >
+                                    <MoreVerticalIcon className="size-3.5" />
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem onClick={handleToggleMastery}>
+                                        <CheckCircle2Icon className="mr-2 size-4 text-emerald-600" />
+                                        {item.mastery_level === 'mastered' ? 'Mark as In Learning' : 'Mark as Mastered'}
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem onClick={handleToggleBookmark}>
+                                        <BookmarkIcon className="mr-2 size-4 text-amber-500" />
+                                        {item.is_bookmarked ? 'Remove Bookmark' : 'Bookmark Difficult Word'}
+                                    </DropdownMenuItem>
+                                    {item.section_id && (
+                                        <>
+                                            <DropdownMenuItem onClick={() => router.visit(`/quiz/${item.section_id}`)}>
+                                                <SparklesIcon className="mr-2 size-4 text-primary" />
+                                                Practice in Quiz
+                                            </DropdownMenuItem>
+                                            <DropdownMenuSeparator />
+                                            <DropdownMenuItem onClick={() => router.visit(`/learn/${item.section_id}`)}>
+                                                <ExternalLinkIcon className="mr-2 size-4" />
+                                                Go to Lesson Section
+                                            </DropdownMenuItem>
+                                        </>
+                                    )}
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
                     </div>
 
                     {/* Metadata Badges */}

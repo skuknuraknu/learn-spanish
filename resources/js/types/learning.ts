@@ -17,6 +17,7 @@ export interface SentenceLearningProps {
     /** Grammar category shown as a badge, e.g. "Presente de Indicativo". */
     grammarCategory?: string;
     mastered?: boolean;
+    bookmarked?: boolean;
     words: WordBreakdown[];
 }
 

@@ -2,7 +2,13 @@ import type { MatchingWordPair } from './matching-game';
 import type { TypingQuestionItem } from './typing-practice';
 
 export type QuestionType = 'multiple-choice' | 'flashcard';
-export type QuizPracticeMode = 'mixed' | QuestionType | 'matching' | 'typing';
+export type QuizPracticeMode =
+    | 'mixed'
+    | QuestionType
+    | 'grammar'
+    | 'sentence-builder'
+    | 'matching'
+    | 'typing';
 export type AssessmentRating = 'hard' | 'good' | 'easy';
 
 export interface FlashcardItem {
@@ -20,6 +26,7 @@ export interface QuizQuestion {
     id: number;
     sentence_id: number;
     question_type: QuestionType;
+    is_grammar_drill?: boolean;
     prompt: string;
     spanish_text: string;
     options: string[];
@@ -28,6 +35,19 @@ export interface QuizQuestion {
     word_breakdown_hint?: string;
     category?: string;
     difficulty?: string;
+    full_sentence?: string | null;
+}
+
+export interface SentenceBuilderQuestionItem {
+    id: number;
+    sentence_id: number;
+    spanish_text: string;
+    translation: string;
+    tokens: string[];
+    word_bank: string[];
+    word_breakdown_hint?: string | null;
+    category?: string | null;
+    difficulty: string;
 }
 
 export interface UserAnswerRecord {
@@ -56,7 +76,11 @@ export interface QuizPageProps {
     title: string;
     section?: QuizSectionContext | null;
     questions: QuizQuestion[];
+    grammarQuestions?: QuizQuestion[];
+    sentenceBuilderQuestions?: SentenceBuilderQuestionItem[];
     matchingPairs?: MatchingWordPair[];
     typingQuestions?: TypingQuestionItem[];
     currentStreak: number;
+    isBookmarkedDeck?: boolean;
+    bookmarkedCount?: number;
 }

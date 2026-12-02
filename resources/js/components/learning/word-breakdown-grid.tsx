@@ -1,6 +1,8 @@
-import { InfoIcon } from 'lucide-react';
+import { InfoIcon, Volume2Icon } from 'lucide-react';
 
 import { PartOfSpeechBadge } from '@/components/learning/part-of-speech-badge';
+import { speak } from '@/components/learning/sentence-card';
+import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import type { WordBreakdown } from '@/types/learning';
 
@@ -13,7 +15,28 @@ function WordItem({ item }: { item: WordBreakdown }) {
                 <span lang="es" className="text-lg font-bold">
                     {item.word}
                 </span>
-                {hasDetails && <InfoIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
+                <div className="flex items-center gap-1">
+                    <span
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Dengarkan kata ${item.word}`}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            speak(item.word);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                speak(item.word);
+                            }
+                        }}
+                        className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background/80 hover:text-primary"
+                    >
+                        <Volume2Icon className="size-3.5" aria-hidden="true" />
+                    </span>
+                    {hasDetails && <InfoIcon className="size-4 text-muted-foreground" aria-hidden="true" />}
+                </div>
             </div>
             <PartOfSpeechBadge partOfSpeech={item.partOfSpeech} />
             <span className="text-sm text-muted-foreground">{item.translation}</span>
@@ -37,7 +60,18 @@ function WordItem({ item }: { item: WordBreakdown }) {
             </PopoverTrigger>
             <PopoverContent>
                 <PopoverHeader>
-                    <PopoverTitle lang="es">{item.word}</PopoverTitle>
+                    <div className="flex items-center justify-between gap-2">
+                        <PopoverTitle lang="es">{item.word}</PopoverTitle>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => speak(item.word)}
+                        >
+                            <Volume2Icon data-icon="inline-start" />
+                            Putar
+                        </Button>
+                    </div>
                     {item.root && (
                         <PopoverDescription>
                             Root form: <span lang="es" className="font-medium text-foreground">{item.root}</span>
@@ -58,7 +92,7 @@ export function WordBreakdownGrid({ words }: { words: WordBreakdown[] }) {
                     Word Breakdown
                 </h2>
                 <p lang="es" className="text-sm text-muted-foreground">
-                    Análisis de Palabras · tap a word for grammar details
+                    Análisis de Palabras · tap a word for grammar details or click the speaker icon to listen
                 </p>
             </div>
             {words.length === 0 ? (

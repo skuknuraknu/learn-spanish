@@ -39,6 +39,7 @@ class LearningController extends Controller
         }
 
         $mastered = $this->masteredIds($request);
+        $bookmarked = $this->bookmarkedIds($request);
         $section = $learningSection->load('module');
 
         return Inertia::render('learn', [
@@ -57,6 +58,7 @@ class LearningController extends Controller
                     'difficulty' => $s->difficulty_level,
                     'grammarCategory' => $s->category,
                     'mastered' => $mastered->has($s->id),
+                    'bookmarked' => $bookmarked->has($s->id),
                     'words' => $s->words->map(fn ($w) => [
                         'word' => $w->word,
                         'translation' => $w->literal_translation,
@@ -72,10 +74,27 @@ class LearningController extends Controller
         $user = $request->user() ?? User::query()->first();
         abort_unless($user, 403);
 
-        $progress = UserSentenceProgress::firstOrNew(['user_id' => $user->id, 'sentence_id' => $sentence->id]);
-        $progress->status = 'mastered';
-        $progress->review_count = ($progress->review_count ?? 0) + 1;
-        $progress->last_reviewed_at = now();
+        UserSentenceProgress::recordReview($user, $sentence->id, true, 'easy');
+
+        return back();
+    }
+
+    public function toggleBookmark(Request $request, Sentence $sentence): RedirectResponse
+    {
+        $user = $request->user() ?? User::query()->first();
+        abort_unless($user, 403);
+
+        $progress = UserSentenceProgress::firstOrNew([
+            'user_id' => $user->id,
+            'sentence_id' => $sentence->id,
+        ]);
+
+        if (! $progress->exists) {
+            $progress->status = 'new';
+            $progress->review_count = 0;
+        }
+
+        $progress->is_bookmarked = ! (bool) $progress->is_bookmarked;
         $progress->save();
 
         return back();
@@ -87,6 +106,15 @@ class LearningController extends Controller
 
         return $user
             ? UserSentenceProgress::where('user_id', $user->id)->where('status', 'mastered')->pluck('sentence_id')->flip()
+            : collect();
+    }
+
+    private function bookmarkedIds(Request $request)
+    {
+        $user = $request->user() ?? User::query()->first();
+
+        return $user
+            ? UserSentenceProgress::where('user_id', $user->id)->where('is_bookmarked', true)->pluck('sentence_id')->flip()
             : collect();
     }
 }

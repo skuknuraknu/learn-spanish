@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\MotivationalQuote;
 use App\Models\User;
+use App\Models\UserSentenceProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
@@ -37,6 +38,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'preferences' => fn () => $this->resolvePreferences($request),
             'quotes' => fn () => $this->resolveQuotes(),
+            'srsDueCount' => fn () => $this->resolveSrsDueCount($request),
         ];
     }
 
@@ -77,6 +79,24 @@ class HandleInertiaRequests extends Middleware
                 ->all();
         } catch (Throwable) {
             return [];
+        }
+    }
+
+    private function resolveSrsDueCount(Request $request): int
+    {
+        try {
+            if (! Schema::hasTable('user_sentence_progress')) {
+                return 0;
+            }
+
+            $user = $request->user() ?? (Schema::hasTable('users') ? User::query()->first() : null);
+            if (! $user) {
+                return 0;
+            }
+
+            return UserSentenceProgress::dueForReview($user->id)->count();
+        } catch (Throwable) {
+            return 0;
         }
     }
 }
