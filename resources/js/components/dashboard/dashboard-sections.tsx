@@ -3,6 +3,7 @@ import {
     BookmarkIcon,
     BookTextIcon,
     BrainCircuitIcon,
+    CalendarCheckIcon,
     CheckCircle2Icon,
     CircleDashedIcon,
     ClockIcon,
@@ -65,6 +66,7 @@ const SESSION_MODE_META: Record<string, { label: string; icon: LucideIcon }> = {
     sentence_builder: { label: 'Sentence Builder', icon: PuzzleIcon },
     srs: { label: 'Smart Review (SRS)', icon: BrainCircuitIcon },
     conjugation: { label: 'Verb Conjugation', icon: TablePropertiesIcon },
+    daily_learning: { label: 'Belajar Hari Ini', icon: CalendarCheckIcon },
     roleplay: { label: 'Situational Roleplay', icon: MessageSquareTextIcon },
     stories: { label: 'Interactive Story', icon: BookTextIcon },
 };
@@ -119,6 +121,31 @@ export function WelcomeHeader({ userName, stats }: { userName: string; stats: Da
                 ))}
             </ul>
         </section>
+    );
+}
+
+export function DailyLearningCard({ href, completed }: { href: string; completed: boolean }) {
+    return (
+        <Card data-motion="continue" className="border-primary/25 bg-primary/5">
+            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <CalendarCheckIcon className="size-5" aria-hidden="true" />
+                    </span>
+                    <div className="flex flex-col gap-1">
+                        <CardTitle>Belajar Hari Ini</CardTitle>
+                        <CardDescription>
+                            {completed
+                                ? 'Sesi hari ini sudah selesai.'
+                                : 'Ulas kartu yang jatuh tempo dan latih satu kalimat dari modul aktif.'}
+                        </CardDescription>
+                    </div>
+                </div>
+                <Link href={href} className={cn(buttonVariants({ variant: completed ? 'outline' : 'default' }), 'shrink-0')}>
+                    {completed ? 'Lihat hasil' : 'Mulai sesi'}
+                </Link>
+            </CardContent>
+        </Card>
     );
 }
 

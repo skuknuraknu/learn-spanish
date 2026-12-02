@@ -17,6 +17,8 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/dashboard');
 
 Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
+Route::get('/daily-learning', [DailyLearningController::class, 'show'])->name('daily-learning')->block();
+Route::post('/daily-learning/finish', [DailyLearningController::class, 'finish'])->name('daily-learning.finish')->block();
 Route::get('/modules', [ModuleController::class, 'index'])->name('modules');
 Route::get('/learn', [LearningController::class, 'resume'])->name('learn');
 Route::get('/learn/{learningSection}', [LearningController::class, 'show'])->name('learn.section');

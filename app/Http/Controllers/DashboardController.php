@@ -7,13 +7,14 @@ use App\Models\StudySession;
 use App\Models\User;
 use App\Models\UserSentenceProgress;
 use App\Models\WordBreakdown;
+use App\Services\DailyLearning;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function show(Request $request): Response
+    public function show(Request $request, DailyLearning $dailyLearning): Response
     {
         // No auth yet: fall back to the first user so the dashboard has data.
         $user = $request->user() ?? User::query()->first();
@@ -134,8 +135,17 @@ class DashboardController extends Controller
                 ->all()
             : [];
 
+        $dailyLearner = $dailyLearning->learner($request->user());
+        $dailyLearningCompleted = $dailyLearner
+            ? $dailyLearning->completed($dailyLearner) !== null
+            : $request->session()->get('daily_learning.guest.completed.date') === $todayStart->toDateString();
+
         return Inertia::render('dashboard', [
             'userName' => $user?->name ?? 'Learner',
+            'dailyLearning' => [
+                'href' => route('daily-learning', absolute: false),
+                'completed' => $dailyLearningCompleted,
+            ],
             'stats' => [
                 'streak' => $this->streak($progress),
                 'masteredWords' => WordBreakdown::whereIn('sentence_id', $masteredIds)->count(),
