@@ -79,7 +79,11 @@ export default function Settings({ user, preferences }: SettingsPageProps) {
 
                         {/* Tab Content 1: Tampilan */}
                         <TabsContent value="appearance">
-                            <AppearanceTab soundEffects={preferences?.soundEffects ?? true} />
+                            <AppearanceTab
+                                soundEffects={preferences?.soundEffects ?? true}
+                                fontSize={preferences?.fontSize ?? 'normal'}
+                                speechAccent={preferences?.speechAccent ?? 'es-ES'}
+                            />
                         </TabsContent>
 
                         {/* Tab Content 2: Profil & Akun */}

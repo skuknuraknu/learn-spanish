@@ -1,8 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
-import { AlertCircleIcon, BookOpenIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon } from 'lucide-react';
-import type { PropsWithChildren } from 'react';
+import { AlertCircleIcon, BookOpenIcon, CheckCircle2Icon, Gamepad2Icon, KeyboardIcon, LanguagesIcon, LayoutDashboardIcon, LibraryIcon, SettingsIcon, SparklesIcon, TablePropertiesIcon } from 'lucide-react';
+import { useEffect, type PropsWithChildren } from 'react';
 
 import { MotivationMarquee } from '@/components/motivation-marquee';
+import { quizSound } from '@/lib/quiz-sound';
+import type { LearningPreferences } from '@/types/settings';
 import { Separator } from '@/components/ui/separator';
 import {
     Sidebar,
@@ -37,8 +39,16 @@ interface AppLayoutProps extends PropsWithChildren {
 }
 
 export default function AppLayout({ title, description, children }: AppLayoutProps) {
-    const { url } = usePage();
+    const page = usePage();
+    const { url } = page;
     const path = url.split('?')[0];
+    const preferences = (page.props as { preferences?: LearningPreferences }).preferences;
+
+    useEffect(() => {
+        if (typeof preferences?.soundEffects === 'boolean') {
+            quizSound.setEnabled(preferences.soundEffects);
+        }
+    }, [preferences?.soundEffects]);
 
     return (
         <TooltipProvider>

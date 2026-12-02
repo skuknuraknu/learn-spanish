@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StudySession;
 use App\Models\User;
 use App\Models\UserSentenceProgress;
 use Illuminate\Http\RedirectResponse;
@@ -17,15 +18,9 @@ class SettingsController extends Controller
     {
         $user = $request->user() ?? User::query()->first();
 
-        // Default or session-persisted learning preferences
-        $preferences = $request->session()->get('learning_preferences', [
-            'dailyGoalMinutes' => 15,
-            'dailyWordsGoal' => 10,
-            'reminderEnabled' => true,
-            'reminderTime' => '19:00',
-            'soundEffects' => true,
-            'weeklyReport' => true,
-        ]);
+        $preferences = $user
+            ? $user->learningPreferences()
+            : User::defaultPreferences();
 
         return Inertia::render('settings', [
             'user' => [
@@ -85,15 +80,21 @@ class SettingsController extends Controller
     public function updatePreferences(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'dailyGoalMinutes' => 'required|integer|min:5|max:120',
-            'dailyWordsGoal' => 'required|integer|min:1|max:100',
-            'reminderEnabled' => 'required|boolean',
-            'reminderTime' => 'required|string',
-            'soundEffects' => 'required|boolean',
-            'weeklyReport' => 'required|boolean',
+            'dailyGoalMinutes' => 'sometimes|integer|min:5|max:120',
+            'dailyWordsGoal' => 'sometimes|integer|min:1|max:100',
+            'reminderEnabled' => 'sometimes|boolean',
+            'reminderTime' => 'sometimes|string|max:10',
+            'soundEffects' => 'sometimes|boolean',
+            'weeklyReport' => 'sometimes|boolean',
+            'fontSize' => 'sometimes|string|in:normal,large',
+            'speechAccent' => 'sometimes|string|in:es-ES,es-MX',
         ]);
 
-        $request->session()->put('learning_preferences', $validated);
+        $user = $request->user() ?? User::query()->first();
+        if ($user) {
+            $merged = array_merge($user->learningPreferences(), $validated);
+            $user->update(['preferences' => $merged]);
+        }
 
         return redirect()->back()->with('success', 'Preferensi belajar berhasil disimpan.');
     }
@@ -103,6 +104,7 @@ class SettingsController extends Controller
         $user = $request->user() ?? User::query()->first();
         if ($user) {
             UserSentenceProgress::where('user_id', $user->id)->delete();
+            StudySession::where('user_id', $user->id)->delete();
         }
 
         return redirect()->back()->with('success', 'Seluruh progres belajar telah berhasil di-reset.');
@@ -113,10 +115,12 @@ class SettingsController extends Controller
         $user = $request->user() ?? User::query()->first();
         if ($user) {
             UserSentenceProgress::where('user_id', $user->id)->delete();
+            StudySession::where('user_id', $user->id)->delete();
             // In demo mode without active auth, we can reset the user details instead of complete DB drop
             $user->update([
                 'name' => 'Akun Baru',
                 'email' => 'newuser@example.com',
+                'preferences' => null,
             ]);
         }
 

@@ -1,27 +1,70 @@
+import { router } from '@inertiajs/react';
 import { CheckIcon, LaptopIcon, MoonIcon, SunIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { useState } from 'react';
 
+import { speak } from '@/components/learning/sentence-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Switch } from '@/components/ui/switch';
 import { useTheme, type Theme } from '@/hooks/use-theme';
+import { quizSound } from '@/lib/quiz-sound';
 import { cn } from '@/lib/utils';
+import type { SentenceFontSize, SpanishAccent } from '@/types/settings';
 
 interface AppearanceTabProps {
     soundEffects: boolean;
-    onToggleSoundEffects?: (enabled: boolean) => void;
+    fontSize?: SentenceFontSize;
+    speechAccent?: SpanishAccent;
 }
 
-export function AppearanceTab({ soundEffects, onToggleSoundEffects }: AppearanceTabProps) {
+export function AppearanceTab({
+    soundEffects,
+    fontSize: initialFontSize = 'normal',
+    speechAccent: initialAccent = 'es-ES',
+}: AppearanceTabProps) {
     const { theme, setTheme } = useTheme();
     const [soundEnabled, setSoundEnabled] = useState(soundEffects);
-    const [fontSize, setFontSize] = useState<'normal' | 'large'>('normal');
+    const [fontSize, setFontSize] = useState<SentenceFontSize>(initialFontSize);
+    const [speechAccent, setSpeechAccent] = useState<SpanishAccent>(initialAccent);
+
+    const persistPreference = (
+        patch: Partial<{ soundEffects: boolean; fontSize: SentenceFontSize; speechAccent: SpanishAccent }>,
+    ) => {
+        router.post('/settings/preferences', patch, {
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const handleAccentChange = (nextAccent: SpanishAccent) => {
+        if (nextAccent === speechAccent) {
+            return;
+        }
+        setSpeechAccent(nextAccent);
+        if (typeof window !== 'undefined') {
+            window.localStorage.setItem('spanish_speech_accent', nextAccent);
+        }
+        persistPreference({ speechAccent: nextAccent });
+        speak('Hola, encantado de conocerte.', { lang: nextAccent, rate: 0.9 });
+    };
 
     const handleSoundToggle = (checked: boolean) => {
         setSoundEnabled(checked);
-        onToggleSoundEffects?.(checked);
+        quizSound.setEnabled(checked);
+        if (checked) {
+            quizSound.playClick();
+        }
+        persistPreference({ soundEffects: checked });
+    };
+
+    const handleFontSizeChange = (nextSize: SentenceFontSize) => {
+        if (nextSize === fontSize) {
+            return;
+        }
+        setFontSize(nextSize);
+        quizSound.playClick();
+        persistPreference({ fontSize: nextSize });
     };
 
     const themeOptions: { id: Theme; title: string; desc: string; icon: typeof SunIcon }[] = [
@@ -93,7 +136,7 @@ export function AppearanceTab({ soundEffects, onToggleSoundEffects }: Appearance
                                         <p className="font-heading text-sm font-semibold text-foreground">
                                             {opt.title}
                                         </p>
-                                        <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+                                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                                             {opt.desc}
                                         </p>
                                     </div>
@@ -126,7 +169,7 @@ export function AppearanceTab({ soundEffects, onToggleSoundEffects }: Appearance
                                 type="button"
                                 variant={fontSize === 'normal' ? 'default' : 'ghost'}
                                 size="sm"
-                                onClick={() => setFontSize('normal')}
+                                onClick={() => handleFontSizeChange('normal')}
                                 className="h-7 text-xs"
                             >
                                 Standar
@@ -135,11 +178,43 @@ export function AppearanceTab({ soundEffects, onToggleSoundEffects }: Appearance
                                 type="button"
                                 variant={fontSize === 'large' ? 'default' : 'ghost'}
                                 size="sm"
-                                onClick={() => setFontSize('large')}
+                                onClick={() => handleFontSizeChange('large')}
                                 className="h-7 text-xs"
                             >
                                 Lebih Besar
                             </Button>
+                        </div>
+                    </div>
+
+                    <div className="border-t pt-4">
+                        {/* Aksen Pelafalan Audio */}
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                            <div>
+                                <Label className="text-sm font-medium">Aksen Pelafalan Bahasa Spanyol</Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Pilih variasi suara untuk Text-to-Speech dan latihan Speaking.
+                                </p>
+                            </div>
+                            <div className="flex items-center rounded-lg border bg-muted/40 p-1">
+                                <Button
+                                    type="button"
+                                    variant={speechAccent === 'es-ES' ? 'default' : 'ghost'}
+                                    size="sm"
+                                    onClick={() => handleAccentChange('es-ES')}
+                                    className="h-7 text-xs"
+                                >
+                                    Spanyol Eropa (es-ES)
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant={speechAccent === 'es-MX' ? 'default' : 'ghost'}
+                                    size="sm"
+                                    onClick={() => handleAccentChange('es-MX')}
+                                    className="h-7 text-xs"
+                                >
+                                    Amerika Latin (es-MX)
+                                </Button>
+                            </div>
                         </div>
                     </div>
 
@@ -155,7 +230,7 @@ export function AppearanceTab({ soundEffects, onToggleSoundEffects }: Appearance
                                     )}
                                 </div>
                                 <div>
-                                    <Label htmlFor="sound-effects" className="text-sm font-medium cursor-pointer">
+                                    <Label htmlFor="sound-effects" className="cursor-pointer text-sm font-medium">
                                         Efek Suara Interaktif
                                     </Label>
                                     <p className="text-xs text-muted-foreground">
